@@ -1,131 +1,208 @@
-// ==================== SMOOTH SCROLL Y EFECTOS ==================== 
+// ==================== SCROLL PROGRESS BAR ====================
+const scrollProgress = document.getElementById('scrollProgress');
 
-// Añadir clase activa al navegar
+window.addEventListener('scroll', () => {
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+  scrollProgress.style.width = pct + '%';
+});
+
+// ==================== NAVBAR SCROLL ====================
+const navbar = document.getElementById('navbar');
+
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 50) {
+    navbar.classList.add('scrolled');
+  } else {
+    navbar.classList.remove('scrolled');
+  }
+});
+
+// ==================== HAMBURGER MENU ====================
+const hamburger = document.getElementById('hamburger');
+const navMenu = document.getElementById('navMenu');
+
+hamburger.addEventListener('click', () => {
+  hamburger.classList.toggle('active');
+  navMenu.classList.toggle('open');
+  document.body.style.overflow = navMenu.classList.contains('open') ? 'hidden' : '';
+});
+
+navMenu.querySelectorAll('.nav-link').forEach(link => {
+  link.addEventListener('click', () => {
+    hamburger.classList.remove('active');
+    navMenu.classList.remove('open');
+    document.body.style.overflow = '';
+  });
+});
+
+// ==================== SMOOTH SCROLL ====================
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
   anchor.addEventListener('click', function (e) {
-    e.preventDefault();
     const target = document.querySelector(this.getAttribute('href'));
     if (target) {
+      e.preventDefault();
       target.scrollIntoView({ behavior: 'smooth' });
     }
   });
 });
 
-// Efecto de scroll en navbar
-let lastScrollTop = 0;
-const navbar = document.querySelector('.navbar');
+// ==================== ACTIVE NAV LINK ON SCROLL ====================
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-link');
 
-window.addEventListener('scroll', () => {
-  let scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-  
-  if (scrollTop > lastScrollTop) {
-    // Scrolling DOWN
-    navbar.style.boxShadow = '0 2px 20px rgba(102, 126, 234, 0.2)';
-  } else {
-    // Scrolling UP
-    navbar.style.boxShadow = 'none';
-  }
-  lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
-});
-
-// Animación de entrada para elementos (Intersection Observer)
-const observerOptions = {
-  threshold: 0.1,
-  rootMargin: '0px 0px -100px 0px'
-};
-
-const observer = new IntersectionObserver(function(entries) {
+const sectionObserver = new IntersectionObserver(entries => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
-      entry.target.style.opacity = '1';
-      entry.target.style.transform = 'translateY(0)';
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+      });
     }
   });
-}, observerOptions);
+}, { threshold: 0.4 });
 
-// Aplicar observer a elementos
-document.querySelectorAll('.card, .skill-card, .stat').forEach(element => {
-  element.style.opacity = '0';
-  element.style.transform = 'translateY(20px)';
-  element.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
-  observer.observe(element);
-});
+sections.forEach(s => sectionObserver.observe(s));
 
-// Efecto parallax suave
-window.addEventListener('mousemove', (e) => {
-  const floating = document.querySelector('.floating-box');
-  if (floating) {
-    const x = e.clientX / window.innerWidth;
-    const y = e.clientY / window.innerHeight;
-    floating.style.transform = `translateY(${y * 20 - 10}px) translateX(${x * 20 - 10}px)`;
+// ==================== TYPEWRITER EFFECT ====================
+const roles = [
+  'Fullstack Developer',
+  'UI/UX Designer',
+  'Vue & React Dev',
+  'Freelance disponible 🟢',
+];
+
+const typingEl = document.getElementById('typingText');
+let roleIndex = 0;
+let charIndex = 0;
+let isDeleting = false;
+
+function typeWriter() {
+  const current = roles[roleIndex];
+
+  if (isDeleting) {
+    charIndex--;
+    typingEl.textContent = current.slice(0, charIndex);
+  } else {
+    charIndex++;
+    typingEl.textContent = current.slice(0, charIndex);
   }
+
+  let delay = isDeleting ? 60 : 100;
+
+  if (!isDeleting && charIndex === current.length) {
+    delay = 2000;
+    isDeleting = true;
+  } else if (isDeleting && charIndex === 0) {
+    isDeleting = false;
+    roleIndex = (roleIndex + 1) % roles.length;
+    delay = 400;
+  }
+
+  setTimeout(typeWriter, delay);
+}
+
+typeWriter();
+
+// ==================== REVEAL ANIMATIONS (INTERSECTION OBSERVER) ====================
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+document.querySelectorAll('.card, .skill-card, .stat').forEach(el => {
+  el.classList.add('reveal');
+  revealObserver.observe(el);
 });
 
-// Contador de estadísticas animado
+// ==================== COUNTER ANIMATION ====================
 const animateCounter = (element, target) => {
   let count = 0;
-  const increment = target / 30;
-  
-  const timer = setInterval(() => {
-    count += increment;
+  const duration = 1200;
+  const step = target / (duration / 16);
+
+  const tick = () => {
+    count += step;
     if (count >= target) {
-      element.textContent = target;
-      clearInterval(timer);
-    } else {
-      element.textContent = Math.floor(count);
+      element.textContent = target + '+';
+      return;
     }
-  }, 50);
+    element.textContent = Math.floor(count);
+    requestAnimationFrame(tick);
+  };
+
+  requestAnimationFrame(tick);
 };
 
-// Observar elementos de estadísticas
-const statObserver = new IntersectionObserver(function(entries) {
+const statObserver = new IntersectionObserver(entries => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
       const h3 = entry.target.querySelector('h3');
       if (h3 && !h3.classList.contains('animated')) {
         h3.classList.add('animated');
-        const number = parseInt(h3.textContent);
-        animateCounter(h3, number);
+        const target = parseInt(h3.dataset.target, 10);
+        animateCounter(h3, target);
       }
       statObserver.unobserve(entry.target);
     }
   });
-}, { threshold: 0.5 });
+}, { threshold: 0.6 });
 
-document.querySelectorAll('.stat').forEach(stat => {
-  statObserver.observe(stat);
+document.querySelectorAll('.stat').forEach(stat => statObserver.observe(stat));
+
+// ==================== BACK TO TOP BUTTON ====================
+const backToTop = document.getElementById('backToTop');
+
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 400) {
+    backToTop.classList.add('visible');
+  } else {
+    backToTop.classList.remove('visible');
+  }
 });
 
-// Efecto de ripple en botones
-document.querySelectorAll('.cta-button, .card-button').forEach(button => {
-  button.addEventListener('click', function(e) {
+backToTop.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// ==================== RIPPLE EFFECT ====================
+document.querySelectorAll('.cta-button, .card-button').forEach(btn => {
+  btn.addEventListener('click', function (e) {
     const ripple = document.createElement('span');
     const rect = this.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height);
-    const x = e.clientX - rect.left - size / 2;
-    const y = e.clientY - rect.top - size / 2;
-    
-    ripple.style.width = ripple.style.height = size + 'px';
-    ripple.style.left = x + 'px';
-    ripple.style.top = y + 'px';
+    ripple.style.cssText = `
+      width: ${size}px; height: ${size}px;
+      left: ${e.clientX - rect.left - size / 2}px;
+      top: ${e.clientY - rect.top - size / 2}px;
+    `;
     ripple.classList.add('ripple');
-    
     this.appendChild(ripple);
-    
     setTimeout(() => ripple.remove(), 600);
   });
 });
 
-// Efecto de brillo en cards al pasar el ratón
+// ==================== CARD GLOW ON MOUSEMOVE ====================
 document.querySelectorAll('.card').forEach(card => {
-  card.addEventListener('mousemove', (e) => {
+  card.addEventListener('mousemove', e => {
     const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    card.style.setProperty('--x', x + 'px');
-    card.style.setProperty('--y', y + 'px');
+    card.style.setProperty('--x', (e.clientX - rect.left) + 'px');
+    card.style.setProperty('--y', (e.clientY - rect.top) + 'px');
   });
 });
 
-console.log('✨ Portafolio cargado correctamente');
+// ==================== HERO BADGES PARALLAX ====================
+window.addEventListener('mousemove', e => {
+  const x = (e.clientX / window.innerWidth - 0.5);
+  const y = (e.clientY / window.innerHeight - 0.5);
+  document.querySelectorAll('.floating-badge').forEach((badge, i) => {
+    const depth = (i + 1) * 6;
+    badge.style.transform = `translate(${x * depth}px, ${y * depth}px)`;
+  });
+});
+
+console.log('✨ Portafolio cargado');
